@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexCore Hub · Panel de Control</title>
+  <style>
+    :root {
+      --bg: #070B14; --card: #101828; --card2: #17233B; --border: #233554;
+      --cyan: #22D3EE; --violet: #818CF8; --mint: #34D399; --rose: #FB7185;
+      --text: #F1F5F9; --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    body { margin: 0; background: radial-gradient(circle at top, #0E1A33, var(--bg) 60%); color: var(--text); min-height: 100vh; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .brand { font-weight: 800; letter-spacing: 3px; color: var(--cyan); font-size: 14px; }
+    .title { font-size: 24px; font-weight: 800; margin: 2px 0 0; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-size: 13px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rose); }
+    .dot.on { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+    .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+    h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--cyan); }
+    .chat-box { height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 12px; }
+    .msg { padding: 10px 13px; border-radius: 14px; max-width: 86%; line-height: 1.45; font-size: 14px; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #13334C; border: 1px solid rgba(34,211,238,0.45); }
+    .msg.bot { align-self: flex-start; background: var(--card2); border: 1px solid var(--border); }
+    .msg small { display: block; font-size: 11px; color: var(--violet); margin-bottom: 3px; font-weight: 700; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+    button { background: var(--cyan); color: #04131D; border: none; border-radius: 12px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    button.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .status-out { margin-top: 10px; font-size: 12px; color: var(--mint); background: var(--bg); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); min-height: 36px; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">NEXCORE HUB</div>
+        <div class="title" id="assistantTitle">Elisa · Centro de Control</div>
+      </div>
+      <div class="row">
+        <div class="pill"><span class="dot" id="pcDot"></span><span id="pcStatus">PC desconectada</span></div>
+        <div class="pill"><span class="dot" id="keyDot"></span><span id="keyStatus">API Key</span></div>
+      </div>
+    </header>
+
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="row">
+        <input id="tokenInput" type="password" value="nexcore-owner-1234" placeholder="Token de dueño NexCore" />
+        <button onclick="loadAll()">Conectar</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Chat + Control PC -->
+      <div class="card">
+        <h3>Hablar / Chatear con tu asistente (con control de PC)</h3>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="row">
+          <input id="chatInput" placeholder="Ej. 'Abre la calculadora', 'Baja el volumen al 40%', 'Estado de mi PC'..." onkeydown="if(event.key==='Enter')sendChat()" />
+          <button id="sendBtn" onclick="sendChat()">Enviar</button>
+        </div>
+      </div>
+
+      <!-- Right Column: Personality & PC Quick Controls -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h3>Personalidad y Voz (100% editable)</h3>
+          <div class="field">
+            <label>Nombre del asistente</label>
+            <input id="pName" value="Elisa" />
+          </div>
+          <div class="field">
+            <label>Tu nombre</label>
+            <input id="pUser" placeholder="Cómo quieres que te llame" />
+          </div>
+          <div class="field">
+            <label>Voz de Gemini Live</label>
+            <select id="pVoice"></select>
+          </div>
+          <div class="field">
+            <label>Instrucciones personalizadas</label>
+            <textarea id="pCustom" rows="2" placeholder="Reglas extra para su personalidad..."></textarea>
+          </div>
+          <button style="width:100%;" onclick="saveProfile()">Guardar cambios</button>
+        </div>
+
+        <div class="card">
+          <h3>Prueba directa del Agente PC Windows</h3>
+          <div class="quick-grid">
+            <button class="sec" onclick="runPc('system_status', {})">Estado PC</button>
+            <button class="sec" onclick="runPc('set_volume', {level: 40})">Volumen 40%</button>
+            <button class="sec" onclick="runPc('media_control', {action: 'play_pause'})">Play / Pausa</button>
+            <button class="sec" onclick="runPc('open_app', {app_name: 'calculadora'})">Abrir Calc</button>
+          </div>
+          <div class="status-out" id="pcOut">Listo para probar órdenes en tu Windows.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const history = [];
+    const token = () => document.getElementById('tokenInput').value.trim();
+
+    function addBubble(who, text) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+      div.innerHTML = `<small>${who === 'user' ? 'Tú' : document.getElementById('pName').value}</small>${text.replace(/</g,'&lt;')}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadHealth() {
+      const h = await (await fetch('/api/health')).json();
+      document.getElementById('pcDot').className = 'dot ' + (h.pc_agent.connected ? 'on' : '');
+      document.getElementById('pcStatus').textContent = h.pc_agent.connected
+        ? `PC conectada (${h.pc_agent.host_info.hostname || 'Windows'})`
+        : 'PC desconectada';
+      document.getElementById('keyDot').className = 'dot ' + (h.gemini_key_configured ? 'on' : '');
+      document.getElementById('keyStatus').textContent = h.gemini_key_configured ? 'Gemini listo' : 'Falta GEMINI_API_KEY en .env';
+    }
+
+    async function loadAll() {
+      await loadHealth();
+      const opts = await (await fetch('/api/options')).json();
+      const sel = document.getElementById('pVoice');
+      sel.innerHTML = opts.voices.map(v => `<option value="${v.id}">${v.id} (${v.gender}) · ${v.style}</option>`).join('');
+
+      const resp = await fetch('/api/profile', { headers: { 'X-NexCore-Token': token() } });
+      if (!resp.ok) { alert('Token incorrecto'); return; }
+      const p = await resp.json();
+      document.getElementById('pName').value = p.assistant_name || 'Elisa';
+      document.getElementById('pUser').value = p.user_name || '';
+      document.getElementById('pVoice').value = p.voice || 'Aoede';
+      document.getElementById('pCustom').value = p.custom_instructions || '';
+      document.getElementById('assistantTitle').textContent = `${p.assistant_name || 'Elisa'} · Centro de Control`;
+    }
+
+    async function saveProfile() {
+      const body = {
+        assistant_name: document.getElementById('pName').value,
+        user_name: document.getElementById('pUser').value,
+        voice: document.getElementById('pVoice').value,
+        custom_instructions: document.getElementById('pCustom').value,
+      };
+      const resp = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-NexCore-Token': token() },
+        body: JSON.stringify(body),
+      });
+      if (resp.ok) {
+        document.getElementById('assistantTitle').textContent = `${body.assistant_name} · Centro de Control`;
+        document.getElementById('pcOut').textContent = 'Perfil guardado en NexCore Hub.';
+      }
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = '';
+      addBubble('user', msg);
+      document.getElementById('sendBtn').disabled = true;
+      try {
+        const resp = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-NexCore-Token': token() },
+          body: JSON.stringify({ message: msg, history }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Error');
+        history.push({ role: 'user', text: msg }, { role: 'model', text: data.reply });
+        let extra = '';
+        if (data.tools_used && data.tools_used.length) {
+          extra = '\n\n⚙️ Acciones ejecutadas: ' + data.tools_used.map(t => t.name).join(', ');
+        }
+        addBubble('bot', data.reply + extra);
+      } catch (e) {
+        addBubble('bot', 'Error: ' + e.message);
+      } finally {
+        document.getElementById('sendBtn').disabled = false;
+      }
+    }
+
+    async function runPc(action, params) {
+      const resp = await fetch('/api/pc/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-NexCore-Token': token() },
+        body: JSON.stringify({ action, params }),
+      });
+      const data = await resp.json();
+      document.getElementById('pcOut').textContent = JSON.stringify(data);
+    }
+
+    loadAll();
+    setInterval(loadHealth, 5000);
+  </script>
+</body>
+</html>
